@@ -19,7 +19,9 @@ authors = [
 
 [tool.setuptools]
 include-package-data = true
-packages = ["rivm_ids_swc_argparseutils"]
+
+[tool.setuptools.packages]
+find = {} 
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}
