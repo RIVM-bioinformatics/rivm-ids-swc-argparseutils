@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rivm-ids-swc-argparseutils"
+requires-python = ">=3.10"
+# chore: decide where SSOT version statememt is written; pyproject.toml or __init__.py
+# dynamic = ["version"] # see ViroConstrictor. Get from <package>/__init__.py
+version = "v0.1.0"
+dynamic = ["dependencies"]
+readme = "README.md"
+license = {text = "AGPLv3"}
+authors = [
+    { name = "Ate van der Burgt" },
+    { name = "Future contributions from the whole team will end up here" },
+    { email = "ids-bioinformatics@rivm.nl" },
+]
+
+[tool.setuptools]
+include-package-data = true
+packages = ["rivm_ids_swc_argparseutils"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+
+
+[project.optional-dependencies]
+test = [
+    "pytest",
+    "pytest-cov",
+]
