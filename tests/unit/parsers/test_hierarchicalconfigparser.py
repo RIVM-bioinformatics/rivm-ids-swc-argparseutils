@@ -318,6 +318,44 @@ def test_boolean_actions_use_nested_flags(action, default_value, flag_value):
     assert hierarchical_flag.tools_cfg["tool"]["feature"] is flag_value
 
 
+def test_boolean_param_preserves_explicit_hierarchical_alias():
+    parser = SnakemakeParser()
+    mapped_on = "species"
+    option_alias = f"--omit-ppf-QUAL-{mapped_on}"
+    hierarchical_alias = (
+        f"--filter-variants-filter-variants-{mapped_on}-omit-ppf-QUAL-{mapped_on}"
+    )
+
+    with parser.tool_context("FILTER_VARIANTS", "FILTER_VARIANTS_SPECIES"):
+        parser.add_param(
+            option_alias,
+            hierarchical_alias,
+            action="store_true",
+            dest=f"omit_ppf_QUAL_{mapped_on}",
+            default=False,
+            help="Omit Percent Point Function (PPF) QUAL score filtering.",
+        )
+
+    action = next(
+        action
+        for action in parser.parser._actions
+        if action.dest == "FILTER_VARIANTS.FILTER_VARIANTS_SPECIES.omit_ppf_QUAL_species"
+    )
+    assert action.option_strings == [option_alias, hierarchical_alias]
+    assert action.nargs == 0
+    assert action.metavar is None
+    assert action.dest.upper() not in parser.parser.format_help()
+
+    args = parser.parse_args([hierarchical_alias])
+
+    assert (
+        args.tools_cfg["FILTER_VARIANTS"]["FILTER_VARIANTS_SPECIES"][
+            "omit_ppf_QUAL_species"
+        ]
+        is True
+    )
+
+
 @pytest.mark.parametrize(
     "action, config_default",
     [

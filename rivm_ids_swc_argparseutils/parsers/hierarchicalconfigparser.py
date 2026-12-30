@@ -192,8 +192,9 @@ class BaseHierarchicalParser:
         """
         Add a parameter to the current context. 
         
-        Automatically generates a hierarchical flag (e.g., --rule-tool-param) 
-        and links it to the nested dictionary.
+        Adds a hierarchical flag (e.g., --rule-tool-param) if one is not already
+        among the supplied flags and links the parameter to the nested
+        dictionary. An explicit ``dest`` sets the leaf key in that dictionary.
 
         Parameters
         ----------
@@ -204,14 +205,16 @@ class BaseHierarchicalParser:
         """
 
         long_flag_raw = max(flags, key=len).lstrip('-')
-        clean_name = long_flag_raw.replace('-', '_')
+        requested_dest = kwargs.get('dest')
+        parameter_name = requested_dest or long_flag_raw
+        clean_name = parameter_name.replace('-', '_')
 
         # use hook; meaningfull in combination with StrictConfigMixin
         self._validate_param(self._ctx_path, clean_name, kwargs.get('default', argparse.SUPPRESS))
         
-        hier_flag = "--" + "-".join(self._ctx_path + [long_flag_raw]).replace("_", "-")
+        hier_flag = "--" + "-".join(self._ctx_path + [parameter_name]).replace("_", "-")
         all_flags = list(flags)
-        if hier_flag not in all_flags:
+        if hier_flag.casefold() not in {flag.casefold() for flag in all_flags}:
             all_flags.append(hier_flag)
 
         # Default waterfall: CLI > JSON > Code
