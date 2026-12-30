@@ -1,11 +1,25 @@
+"""Argparse actions for displaying dynamically generated help content."""
+
 import argparse
+from typing import Any, Optional, Sequence
 
 class DynamicHelpTopicAction(argparse.Action):
-    def __init__(self, option_strings, dest, **kwargs):
+    """Displays subclass-generated help content and exits the parser."""
+
+    def __init__(
+        self, option_strings: Sequence[str], dest: str, **kwargs: Any
+    ) -> None:
+        """Initialize a zero-argument command-line action."""
         # Set nargs to 0 because it's a flag that takes no arguments
         super().__init__(option_strings=option_strings, dest=dest, nargs=0, **kwargs)
 
-    def __call__(self, parser, namespace, values, option_string=None):
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: Any,
+        option_string: Optional[str] = None,
+    ) -> None:
         """ content is obtained dynamically here """
         content = self.generate_content()
         # if no content, assume generate_content() did the printing itself
@@ -14,7 +28,7 @@ class DynamicHelpTopicAction(argparse.Action):
         # Exit the program after showing the info, behaving like --version or --help
         parser.exit()
 
-    def generate_content(self) -> str:
+    def generate_content(self) -> Optional[str]:
         """ Define your 'heavy' operation in inheriting classes here
 
         You can even put heavy imports inside the __call__ method to keep the rest of your script’s global scope clean
@@ -33,7 +47,10 @@ class DynamicHelpTopicAction(argparse.Action):
         raise NotImplementedError
 
 class DynamicHelpTopicShowMarkDownAction(DynamicHelpTopicAction):
-    def generate_content(self) -> str:
+    """Renders a Markdown file configured by a subclass and exits."""
+
+    def generate_content(self) -> None:
+        """Read and print the subclass's Markdown file."""
         # delayed imports ... dunno if preferable
         from rich.console import Console
         from rich.markdown import Markdown

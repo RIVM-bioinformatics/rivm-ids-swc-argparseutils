@@ -1,3 +1,5 @@
+"""Validate FASTA files and compare their record accessions."""
+
 from __future__ import annotations
 
 import os
@@ -9,7 +11,7 @@ if TYPE_CHECKING:
     import argparse
     from pathlib import Path
 
-def validate_fasta_file(arg:Path) -> Path:
+def validate_fasta_file(arg: Path) -> Path:
     """ Validate that the provided argument is a valid fasta file.
 
     Use as: parer.add_argument("fasta",type=as_argparse_type(validate_fasta_file))
@@ -25,7 +27,9 @@ def validate_fasta_file(arg:Path) -> Path:
         raise ValueError(msg)
     return arg
 
-def are_accessions_present_in_fasta(fasta:Path,accessions:list,warn=False) -> bool:
+def are_accessions_present_in_fasta(
+    fasta: Path, accessions: list[str], warn: bool = False
+) -> bool:
     """ Validate that all the accessions provided are present in the fasta file. """
     fa = tinyfasta.FastaParser(fasta)
     DESCRIPTIONS = [ str(rec.description).lstrip(">") for rec in fa ]
@@ -49,7 +53,9 @@ def are_accessions_present_in_fasta(fasta:Path,accessions:list,warn=False) -> bo
     return False
 
 
-def are_accessions_absent_in_fasta(fasta:Path,accessions:list,warn=False) -> bool:
+def are_accessions_absent_in_fasta(
+    fasta: Path, accessions: list[str], warn: bool = False
+) -> bool:
     """ Validate that none the accessions provided are present in the fasta file. """
     fa = tinyfasta.FastaParser(fasta)
     DESCRIPTIONS = [ str(rec.description).lstrip(">") for rec in fa ]
@@ -77,7 +83,9 @@ def are_accessions_absent_in_fasta(fasta:Path,accessions:list,warn=False) -> boo
             warnings.warn(f"accession in {fasta}: '{acc}'")
     return False
 
-def are_no_accession_overlap_in_fasta(fasta:Path,other:Path,warn=False) -> bool:
+def are_no_accession_overlap_in_fasta(
+    fasta: Path, other: Path, warn: bool = False
+) -> bool:
     """ Validate that none the accessions in two provided fasta files have identical names. """
     fa = tinyfasta.FastaParser(other)
     accessions = [ str(rec.description).lstrip(">") for rec in fa ]

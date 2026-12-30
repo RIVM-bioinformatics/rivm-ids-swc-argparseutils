@@ -1,4 +1,6 @@
 
+"""Argparse parsers that organize arguments and defaults by configuration path."""
+
 # Python Imports
 import argparse
 from typing import Any, Dict, List, Optional, Type, Union, Generator
@@ -19,8 +21,11 @@ def hierarchical_action_factory(root_attr: str) -> Type[argparse.Action]:
         A NestedAction class tailored to the specific root attribute.
     """
     class NestedAction(argparse.Action):
+        """Store an argument value at its dotted destination in a namespace dict."""
+
         def __call__(self, parser: argparse.ArgumentParser, namespace: argparse.Namespace, 
                      values: Any, option_string: Optional[str] = None) -> None:
+            """Set this argument's value in the nested namespace dictionary."""
             if not hasattr(namespace, root_attr):
                 setattr(namespace, root_attr, {})
             # Ensure it's a dict if it was pre-populated with something else
@@ -49,7 +54,13 @@ class BaseHierarchicalParser:
     **kwargs : Any
         Additional arguments passed to the underlying argparse.ArgumentParser.
     """
-    def __init__(self, root_attr: str = "tools_cfg", config_dict: Optional[Dict[str, Any]] = None, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        root_attr: str = "tools_cfg",
+        config_dict: Optional[Dict[str, Any]] = None,
+        **kwargs: Any,
+    ) -> None:
+        """Initialize the underlying parser and hierarchical configuration state."""
         self.parser: argparse.ArgumentParser = kwargs.get('parser') or argparse.ArgumentParser(**kwargs)
         self.root_attr: str = root_attr
         self.config_dict: Optional[Dict[str, Any]] = config_dict
@@ -354,14 +365,20 @@ class StrictConfigMixin:
 class SnakemakeParser(BaseHierarchicalParser):
     """Parser optimized for Snakemake workflows using [rule][tool] hierarchy."""
     @contextmanager
-    def tool_context(self, rule: str, tool: str, group_name: Optional[str] = None):
+    def tool_context(
+        self, rule: str, tool: str, group_name: Optional[str] = None
+    ) -> Generator["SnakemakeParser", None, None]:
+        """Group parameters under a workflow rule and tool."""
         with self.context(rule, tool, group_name=group_name):
             yield self
 
 class GenericToolParser(BaseHierarchicalParser):
     """Parser optimized for standalone tool configurations using [tool] hierarchy."""
     @contextmanager
-    def tool_context(self, tool: str, group_name: Optional[str] = None):
+    def tool_context(
+        self, tool: str, group_name: Optional[str] = None
+    ) -> Generator["GenericToolParser", None, None]:
+        """Group parameters under a standalone tool."""
         with self.context(tool, group_name=group_name):
             yield self
 

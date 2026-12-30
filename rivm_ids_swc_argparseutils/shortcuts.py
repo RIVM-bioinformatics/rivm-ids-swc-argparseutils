@@ -1,5 +1,7 @@
+"""Small helpers for composing and inspecting argparse configurations."""
+
 # Python Imports
-from typing import Protocol, Any, List
+from typing import Protocol, Any, Callable, List
 import argparse
 
 class ArgumentContainer(Protocol):
@@ -38,6 +40,7 @@ class ArgumentContainer(Protocol):
 
     """
     def add_argument(self, *args: str, **kwargs: Any) -> argparse.Action:
+        """Add an argument to the container."""
         ...
 
 
@@ -49,7 +52,7 @@ def get_flags_from_dest(parser:argparse.ArgumentParser, dest_name:str) -> List[s
             return action.option_strings
     return []
 
-def as_argparse_type(validator):
+def as_argparse_type(validator: Callable[[str], Any]) -> Callable[[str], Any]:
     """ convert any validator (with a single argument) into an argparse type conversion function
 
     Allows re-use (DRY) of validators as argparse type conversion function. Example usage:
@@ -68,7 +71,8 @@ def as_argparse_type(validator):
     )
 
     """
-    def wrapper(value):
+    def wrapper(value: str) -> Any:
+        """Run the validator and convert its errors to argparse errors."""
         try:
             return validator(value)
         except Exception as e:
