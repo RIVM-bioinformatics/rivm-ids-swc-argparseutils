@@ -14,7 +14,7 @@ def label_expert_arg(
         help_text = kwargs.get('help')
         if help_text is None:
             help_text = ""
-        kwargs['help'] = f"{help_text} [{note}]" if help_text else f"[{note}]"
+        kwargs['help'] = f"{help_text}\n[{note}]" if help_text else f"[{note}]"
         return add_arg_func(*args, **kwargs)
     return wrapper
 
@@ -27,7 +27,7 @@ def label_notimplemented_arg(
         help_text = kwargs.get('help')
         if help_text is None:
             help_text = ""
-        kwargs['help'] = f"{help_text} [{note}]" if help_text else f"[{note}]"
+        kwargs['help'] = f"{help_text}\n[{note}]" if help_text else f"[{note}]"
         return add_arg_func(*args, **kwargs)
     return wrapper
 
@@ -40,6 +40,6 @@ def label_deprecated_arg(
         help_text = kwargs.get('help')
         if help_text is None:
             help_text = ""
-        kwargs['help'] = f"[{note}] {help_text}" if help_text else f"[{note}]"
+        kwargs['help'] = f"[{note}]\n{help_text}" if help_text else f"[{note}]"
         return add_arg_func(*args, **kwargs)
     return wrapper
