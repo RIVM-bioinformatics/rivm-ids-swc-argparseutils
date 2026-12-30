@@ -42,6 +42,42 @@ def hierarchical_action_factory(root_attr: str) -> Type[argparse.Action]:
             store[parts[-1]] = values
     return NestedAction
 
+
+class HierarchicalArgumentGroup(argparse._ArgumentGroup):
+    """An argparse group that can add parameters to a hierarchical parser."""
+
+    def __init__(
+        self,
+        hierarchical_parser: "BaseHierarchicalParser",
+        context_path: List[str],
+        title: Optional[str] = None,
+        description: Optional[str] = None,
+        **kwargs: Any,
+    ) -> None:
+        """Create a group bound to the parser's current hierarchical context."""
+        self._hierarchical_parser = hierarchical_parser
+        self._context_path = list(context_path)
+        super().__init__(
+            hierarchical_parser.parser,
+            title=title,
+            description=description,
+            **kwargs,
+        )
+
+    def add_param(self, *flags: str, **kwargs: Any) -> None:
+        """Add a hierarchical parameter to this argparse help group."""
+        parser = self._hierarchical_parser
+        previous_path = parser._ctx_path
+        previous_container = parser._ctx_container
+        parser._ctx_path = list(self._context_path)
+        parser._ctx_container = self
+        try:
+            parser.add_param(*flags, **kwargs)
+        finally:
+            parser._ctx_path = previous_path
+            parser._ctx_container = previous_container
+
+
 class BaseHierarchicalParser:
     """
     A wrapper for argparse to handle hierarchical configurations for tools and rules.
@@ -126,7 +162,7 @@ class BaseHierarchicalParser:
         self._ctx_path = list(nodes)
 
         if group_name:
-            self._ctx_container = self.parser.add_argument_group(group_name)
+            self._ctx_container = self.add_argument_group(group_name)
         else:
             self._ctx_container = self.parser
 
@@ -134,6 +170,23 @@ class BaseHierarchicalParser:
             yield self
         finally:
             self._ctx_path, self._ctx_container = old_path, old_container
+
+    def add_argument_group(
+        self,
+        title: Optional[str] = None,
+        description: Optional[str] = None,
+        **kwargs: Any,
+    ) -> HierarchicalArgumentGroup:
+        """Create a help group that adds parameters through this parser."""
+        group = HierarchicalArgumentGroup(
+            self,
+            self._ctx_path,
+            title=title,
+            description=description,
+            **kwargs,
+        )
+        self.parser._action_groups.append(group)
+        return group
 
     def add_param(self, *flags: str, **kwargs: Any) -> None:
         """

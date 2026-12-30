@@ -235,6 +235,48 @@ def test_context_creates_argument_group():
     assert "mapping.bwa.threads" in group_dests
 
 
+def test_snakemake_argument_group_adds_hierarchical_parameters():
+    """Show how to add hierarchical options to a named argparse group."""
+    parser = SnakemakeParser()
+
+    with parser.tool_context("mapping", "bwa"):
+        bwa_options = parser.add_argument_group(
+            "BWA options",
+            "Options for the BWA mapper.",
+        )
+
+    parser.parser.add_argument("--force", action="store_true")
+    bwa_options.add_param("--threads", type=int, default=4)
+    bwa_options.add_param("--verbose", action="store_true")
+    bwa_options.add_argument("--dry-run", action="store_true")
+
+    args = parser.parse_args(
+        [
+            "--mapping-bwa-threads",
+            "8",
+            "--mapping-bwa-verbose",
+            "--dry-run",
+            "--force",
+        ]
+    )
+
+    assert args.tools_cfg["mapping"]["bwa"] == {"threads": 8, "verbose": True}
+    assert args.dry_run is True
+    assert args.force is True
+    group_dests = [action.dest for action in bwa_options._group_actions]
+    assert group_dests == ["mapping.bwa.threads", "mapping.bwa.verbose", "dry_run"]
+
+    args_with_unprefixed_flags = parser.parse_args(
+        ["--threads", "6", "--verbose", "--force"]
+    )
+
+    assert args_with_unprefixed_flags.tools_cfg["mapping"]["bwa"] == {
+        "threads": 6,
+        "verbose": True,
+    }
+    assert args_with_unprefixed_flags.force is True
+
+
 def test_standard_parser_allows_new_hierarchical_entries(bio_config):
     """Confirm that the standard parser not raises ValueError for unknown contexts."""
     smk = SnakemakeParser(config_dict=bio_config)
