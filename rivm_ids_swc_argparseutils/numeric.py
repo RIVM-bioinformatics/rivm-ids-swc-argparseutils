@@ -28,7 +28,7 @@ def check_number_within_range(
 
     def generated_func_check_range(value: str) -> str:
         value_f = float(value)
-        if (value_f < minimum) or (value_f > maximum):
+        if not minimum <= value_f <= maximum:
             raise argparse.ArgumentTypeError(
                 f"Supplied value {value} is not within expected range {minimum} to {maximum}."
             )
