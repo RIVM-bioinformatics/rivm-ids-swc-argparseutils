@@ -237,20 +237,20 @@ def test_context_creates_argument_group():
 
 def test_snakemake_argument_group_adds_hierarchical_parameters():
     """Show how to add hierarchical options to a named argparse group."""
-    parser = SnakemakeParser()
+    smkp = SnakemakeParser()
 
-    with parser.tool_context("mapping", "bwa"):
-        bwa_options = parser.add_argument_group(
+    with smkp.tool_context("mapping", "bwa"):
+        bwa_options = smkp.add_argument_group(
             "BWA options",
             "Options for the BWA mapper.",
         )
 
-    parser.parser.add_argument("--force", action="store_true")
+    smkp.parser.add_argument("--force", action="store_true")
     bwa_options.add_param("--threads", type=int, default=4)
     bwa_options.add_param("--verbose", action="store_true")
     bwa_options.add_argument("--dry-run", action="store_true")
 
-    args = parser.parse_args(
+    args = smkp.parse_args(
         [
             "--mapping-bwa-threads",
             "8",
@@ -266,7 +266,7 @@ def test_snakemake_argument_group_adds_hierarchical_parameters():
     group_dests = [action.dest for action in bwa_options._group_actions]
     assert group_dests == ["mapping.bwa.threads", "mapping.bwa.verbose", "dry_run"]
 
-    args_with_unprefixed_flags = parser.parse_args(
+    args_with_unprefixed_flags = smkp.parse_args(
         ["--threads", "6", "--verbose", "--force"]
     )
 
@@ -318,40 +318,70 @@ def test_boolean_actions_use_nested_flags(action, default_value, flag_value):
     assert hierarchical_flag.tools_cfg["tool"]["feature"] is flag_value
 
 
-def test_boolean_param_preserves_explicit_hierarchical_alias():
+def test_value_and_boolean_params_keep_expected_help_arguments():
     parser = SnakemakeParser()
-    mapped_on = "species"
-    option_alias = f"--omit-ppf-QUAL-{mapped_on}"
-    hierarchical_alias = (
+    mapped_on = "strain"
+    rule_name = f"filter_variants_{mapped_on}"
+    value_option = f"--max-ppf-QUAL-{mapped_on}"
+    boolean_option = f"--omit-ppf-QUAL-{mapped_on}"
+    boolean_hierarchical_alias = (
         f"--filter-variants-filter-variants-{mapped_on}-omit-ppf-QUAL-{mapped_on}"
     )
 
-    with parser.tool_context("FILTER_VARIANTS", "FILTER_VARIANTS_SPECIES"):
+    with parser.tool_context("filter_variants", rule_name):
         parser.add_param(
-            option_alias,
-            hierarchical_alias,
+            value_option,
+            type=float,
+            metavar="0.0-1.0|NA",
+            default=0.9995,
+            choices=[0.5, 0.9995],
+            help="Maximum PPF value.",
+        )
+        parser.add_param(
+            boolean_option,
+            boolean_hierarchical_alias,
             action="store_true",
             dest=f"omit_ppf_QUAL_{mapped_on}",
             default=False,
-            help="Omit Percent Point Function (PPF) QUAL score filtering.",
+            help="Omit PPF filtering.",
         )
 
-    action = next(
-        action
-        for action in parser.parser._actions
-        if action.dest == "FILTER_VARIANTS.FILTER_VARIANTS_SPECIES.omit_ppf_QUAL_species"
+    value_action, boolean_action = (
+        next(
+            action
+            for action in parser.parser._actions
+            if action.dest.endswith(f".{name}_ppf_QUAL_{mapped_on}")
+        )
+        for name in ("max", "omit")
     )
-    assert action.option_strings == [option_alias, hierarchical_alias]
-    assert action.nargs == 0
-    assert action.metavar is None
-    assert action.dest.upper() not in parser.parser.format_help()
+    assert value_action.option_strings == [
+        value_option,
+        f"--filter-variants-filter-variants-{mapped_on}-max-ppf-QUAL-{mapped_on}",
+    ]
+    assert value_action.metavar == "0.0-1.0|NA"
+    assert boolean_action.option_strings == [
+        boolean_option,
+        boolean_hierarchical_alias,
+    ]
+    assert boolean_action.dest == (
+        f"filter_variants.{rule_name}.omit_ppf_QUAL_{mapped_on}"
+    )
+    assert boolean_action.nargs == 0
+    assert boolean_action.metavar is None
 
-    args = parser.parse_args([hierarchical_alias])
+    help_output = parser.parser.format_help()
+    assert f"{value_option} 0.0-1.0|NA" in help_output
+    assert boolean_action.dest.upper() not in help_output
 
+    args = parser.parse_args(
+        [boolean_hierarchical_alias, value_option, "0.5"]
+    )
+
+    assert args.tools_cfg["filter_variants"][rule_name][
+        f"max_ppf_QUAL_{mapped_on}"
+    ] == 0.5
     assert (
-        args.tools_cfg["FILTER_VARIANTS"]["FILTER_VARIANTS_SPECIES"][
-            "omit_ppf_QUAL_species"
-        ]
+        args.tools_cfg["filter_variants"][rule_name][f"omit_ppf_QUAL_{mapped_on}"]
         is True
     )
 
