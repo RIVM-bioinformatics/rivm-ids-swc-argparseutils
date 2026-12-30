@@ -26,6 +26,9 @@ def hierarchical_action_factory(root_attr: str) -> Type[argparse.Action]:
         def __call__(self, parser: argparse.ArgumentParser, namespace: argparse.Namespace, 
                      values: Any, option_string: Optional[str] = None) -> None:
             """Set this argument's value in the nested namespace dictionary."""
+            if self.nargs == 0:
+                values = self.const
+
             if not hasattr(namespace, root_attr):
                 setattr(namespace, root_attr, {})
             # Ensure it's a dict if it was pre-populated with something else
@@ -171,7 +174,18 @@ class BaseHierarchicalParser:
         # This would bypass any default value being stated in config_dict
 
         # Use SUPPRESS so we can detect if a value was provided/stored
-        kwargs.setdefault('default', argparse.SUPPRESS)
+        boolean_action = kwargs.get('action')
+        if boolean_action in ("store_true", "store_false"):
+            if kwargs.get("nargs") is not None:
+                raise ValueError(f"nargs not allowed for {boolean_action}")
+            if kwargs.get("const") is not None:
+                raise ValueError(f"const not allowed for {boolean_action}")
+
+            kwargs["nargs"] = 0
+            kwargs["const"] = boolean_action == "store_true"
+            kwargs.setdefault("default", boolean_action == "store_false")
+        else:
+            kwargs.setdefault('default', argparse.SUPPRESS)
         
         hierarchical_dest = ".".join(self._ctx_path + [clean_name])
         kwargs['action'] = hierarchical_action_factory(self.root_attr)

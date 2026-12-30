@@ -255,6 +255,87 @@ def test_vanilla_args_remain_top_level():
     assert args.tools_cfg["mapping"]["bwa"]["min_seed_len"] == 25
 
 
+@pytest.mark.parametrize(
+    "action, default_value, flag_value",
+    [
+        pytest.param("store_true", False, True, id="store-true"),
+        pytest.param("store_false", True, False, id="store-false"),
+    ],
+)
+def test_boolean_actions_use_nested_flags(action, default_value, flag_value):
+    parser = GenericToolParser()
+    with parser.tool_context("tool"):
+        parser.add_param("-f", "--feature", action=action)
+
+    absent_flag = parser.parse_args([])
+    short_flag = parser.parse_args(["-f"])
+    hierarchical_flag = parser.parse_args(["--tool-feature"])
+
+    assert absent_flag.tools_cfg["tool"]["feature"] is default_value
+    assert short_flag.tools_cfg["tool"]["feature"] is flag_value
+    assert hierarchical_flag.tools_cfg["tool"]["feature"] is flag_value
+
+
+@pytest.mark.parametrize(
+    "action, config_default",
+    [
+        pytest.param("store_true", True, id="store-true-config-default"),
+        pytest.param("store_false", False, id="store-false-config-default"),
+    ],
+)
+def test_boolean_actions_preserve_config_defaults(action, config_default):
+    parser = GenericToolParser(config_dict={"tool": {"feature": config_default}})
+    with parser.tool_context("tool"):
+        parser.add_param("--feature", action=action)
+
+    args = parser.parse_args([])
+
+    assert args.tools_cfg["tool"]["feature"] is config_default
+
+
+@pytest.mark.parametrize(
+    "action, explicit_default",
+    [
+        pytest.param("store_true", True, id="store-true-explicit-default"),
+        pytest.param("store_false", False, id="store-false-explicit-default"),
+    ],
+)
+def test_boolean_actions_preserve_explicit_defaults(action, explicit_default):
+    parser = GenericToolParser()
+    with parser.tool_context("tool"):
+        parser.add_param("--feature", action=action, default=explicit_default)
+
+    args = parser.parse_args([])
+
+    assert args.tools_cfg["tool"]["feature"] is explicit_default
+
+
+@pytest.mark.parametrize(
+    "action, kwargs, invalid_option",
+    [
+        pytest.param(
+            "store_true",
+            {"nargs": 1},
+            "nargs",
+            id="store-true-with-nargs",
+        ),
+        pytest.param(
+            "store_false",
+            {"const": True},
+            "const",
+            id="store-false-with-const",
+        ),
+    ],
+)
+def test_boolean_actions_reject_options_disallowed_by_argparse(
+    action, kwargs, invalid_option
+):
+    parser = GenericToolParser()
+    with parser.tool_context("tool"):
+        with pytest.raises(ValueError, match=invalid_option):
+            parser.add_param("--feature", action=action, **kwargs)
+
+
 def test_nested_context_restoration():
     """
     Edge-case: Nested contexts.
